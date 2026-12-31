@@ -1091,21 +1091,24 @@ bool HoymilesDtuComponent::tx_payload_(const uint8_t *payload, uint8_t len) {
     return false;
   }
   set_ce_(false);
-  set_rx_mode_(false);
+  write_register_(NRF_REG_EN_AA, 0x00);
+  write_register_(NRF_REG_SETUP_RETR, 0x00);
+  write_register_(NRF_REG_FEATURE, 0x05);
+  write_register_(NRF_REG_DYNPD, 0x3F);
+  write_register_(NRF_REG_CONFIG, 0x0E);
   delayMicroseconds(130);
   command_(NRF_FLUSH_TX);
   clear_status_(NRF_STATUS_RX_DR | NRF_STATUS_TX_DS | NRF_STATUS_MAX_RT);
+  command_(0xB0, payload, nullptr, len);
+  const uint8_t fifo = read_register_(NRF_REG_FIFO_STATUS);
+  const uint8_t st = read_register_(NRF_REG_STATUS);
+  ESP_LOGD(TAG, "TX OpenDTU-mode: fifo=0x%02X status=0x%02X feat=0x%02X ch=%u",
+           fifo, st, read_register_(NRF_REG_FEATURE), read_register_(NRF_REG_RF_CH));
+  set_ce_(true);
+  delayMicroseconds(20);
+  return true;
+}
 
-  // Versuch 1: Standard W_TX_PAYLOAD (0xA0)
-  command_(0xA0, payload, nullptr, len);
-  uint8_t fifo = read_register_(NRF_REG_FIFO_STATUS);
-
-  // Versuch 2: Falls FIFO noch leer (0x01), W_TX_PAYLOAD_NOACK (0xB0) mit EN_DYN_ACK (0x05)
-  if ((fifo & 0x01) != 0) {
-    write_register_(NRF_REG_FEATURE, 0x05);
-    command_(0xB0, payload, nullptr, len);
-    fifo = read_register_(NRF_REG_FIFO_STATUS);
-  }
 
   ESP_LOGD(TAG, "TX load: fifo=0x%02X status=0x%02X ch=%u",
            fifo, read_register_(NRF_REG_STATUS), read_register_(NRF_REG_RF_CH));
