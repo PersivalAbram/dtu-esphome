@@ -1092,15 +1092,21 @@ bool HoymilesDtuComponent::tx_payload_(const uint8_t *payload, uint8_t len) {
   if (payload == nullptr || len == 0 || len > 32) {
     return false;
   }
+  set_ce_(false);
+  delayMicroseconds(10);
   command_(NRF_FLUSH_TX);
   clear_status_(NRF_STATUS_RX_DR | NRF_STATUS_TX_DS | NRF_STATUS_MAX_RT);
   set_rx_mode_(false);
+  delayMicroseconds(10);
   command_(NRF_W_TX_PAYLOAD, payload, nullptr, len);
+  delayMicroseconds(10);
   ESP_LOGD(TAG, "TX loaded fifo=0x%02X status=0x%02X config=0x%02X", read_register_(NRF_REG_FIFO_STATUS),
            read_register_(NRF_REG_STATUS), read_register_(NRF_REG_CONFIG));
   set_ce_(true);
+  delayMicroseconds(20);
   return true;
 }
+
 
 bool HoymilesDtuComponent::rx_payload_(uint8_t *payload, uint8_t *len) {
   const uint8_t width = get_dynamic_payload_size_();
@@ -1138,7 +1144,7 @@ void HoymilesDtuComponent::write_register_(uint8_t reg, const uint8_t *data, uin
 
 uint8_t HoymilesDtuComponent::command_(uint8_t command) { return command_(command, nullptr, nullptr, 0); }
 
-uint8_t HoymilesDtuComponent::command_(uint8_t command, const uint8_t *tx, uint8_t *rx, uint8_t len) {
+uint8_t HoymilesDtuComponent::x_command_(uint8_t command, const uint8_t *tx, uint8_t *rx, uint8_t len) {
   enable();
   const uint8_t status = transfer_byte(command);
   for (uint8_t i = 0; i < len; i++) {
@@ -1151,6 +1157,27 @@ uint8_t HoymilesDtuComponent::command_(uint8_t command, const uint8_t *tx, uint8
   disable();
   return status;
 }
+
+uint8_t HoymilesDtuComponent::command_(uint8_t command, const uint8_t *tx, uint8_t *rx, uint8_t len) {
+  uint8_t buffer[33];
+  buffer[0] = command;
+  for (uint8_t i = 0; i < len; i++) {
+    buffer[i + 1] = (tx == nullptr) ? NRF_NOP : tx[i];
+  }
+  enable();
+  delayMicroseconds(2);
+  this->transfer_array(buffer, len + 1);
+  delayMicroseconds(2);
+  disable();
+  delayMicroseconds(2);
+  if (rx != nullptr) {
+    for (uint8_t i = 0; i < len; i++) {
+      rx[i] = buffer[i + 1];
+    }
+  }
+  return buffer[0];
+}
+
 
 bool HoymilesDtuComponent::plausible_status_(uint8_t status) {
   return status != 0x00 && status != 0xFF && (status & 0x80) == 0;
