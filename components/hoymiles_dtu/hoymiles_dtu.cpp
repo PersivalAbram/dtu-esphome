@@ -1146,22 +1146,22 @@ uint8_t HoymilesDtuComponent::command_(uint8_t command) { return command_(comman
 
 
 uint8_t HoymilesDtuComponent::command_(uint8_t command, const uint8_t *tx, uint8_t *rx, uint8_t len) {
-  enable();
-  delayMicroseconds(5);
-  const uint8_t status = transfer_byte(command);
+  WORD_ALIGNED_ATTR uint8_t buf[36];
+  buf[0] = command;
   for (uint8_t i = 0; i < len; i++) {
-    delayMicroseconds(2);
-    const uint8_t tx_byte = (tx == nullptr) ? NRF_NOP : tx[i];
-    const uint8_t rx_byte = transfer_byte(tx_byte);
-    if (rx != nullptr) {
-      rx[i] = rx_byte;
+    buf[i + 1] = (tx == nullptr) ? NRF_NOP : tx[i];
+  }
+  enable();
+  this->transfer_array(buf, len + 1);
+  disable();
+  if (rx != nullptr) {
+    for (uint8_t i = 0; i < len; i++) {
+      rx[i] = buf[i + 1];
     }
   }
-  delayMicroseconds(5);
-  disable();
-  delayMicroseconds(5);
-  return status;
+  return buf[0];
 }
+
 
 
 
