@@ -10,6 +10,15 @@
 namespace esphome {
 namespace hoymiles_dtu {
 
+static std::string format_hex_pretty(const uint8_t *data, size_t len) {
+  std::string out;
+  char buf[4];
+  for (size_t i = 0; i < len; i++) {
+    snprintf(buf, sizeof(buf), i == 0 ? "%02X" : " %02X", data[i]);
+    out += buf;
+  }
+  return out;
+}
 static const char *const TAG = "hoymiles_dtu";
 
 static constexpr uint8_t NRF_R_REGISTER = 0x00;
