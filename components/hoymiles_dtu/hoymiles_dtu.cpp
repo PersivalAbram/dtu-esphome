@@ -1099,7 +1099,7 @@ bool HoymilesDtuComponent::tx_payload_(const uint8_t *payload, uint8_t len) {
   write_register_(NRF_REG_SETUP_RETR, 0x00);
   write_register_(NRF_REG_DYNPD, 0x00);
   write_register_(NRF_REG_FEATURE, 0x01);
-  write_register_(NRF_REG_RX_PW_P0, 32);
+  write_register_(0x11, 32);
   write_register_(NRF_REG_CONFIG, 0x0E);
   delayMicroseconds(130);
   command_(NRF_FLUSH_TX);
