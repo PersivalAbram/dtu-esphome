@@ -1157,7 +1157,11 @@ uint8_t HoymilesDtuComponent::command_(uint8_t command, const uint8_t *tx, uint8
     buf[i + 1] = (tx == nullptr) ? NRF_NOP : tx[i];
   }
   enable();
-  this->transfer_array(buf, len + 1);
+  if (rx == nullptr && len > 0) {
+    this->write_array(buf, len + 1);
+  } else {
+    this->transfer_array(buf, len + 1);
+  }
   disable();
   if (rx != nullptr) {
     for (uint8_t i = 0; i < len; i++) {
@@ -1166,6 +1170,7 @@ uint8_t HoymilesDtuComponent::command_(uint8_t command, const uint8_t *tx, uint8
   }
   return buf[0];
 }
+
 
 
 
