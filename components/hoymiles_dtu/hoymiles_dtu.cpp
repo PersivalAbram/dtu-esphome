@@ -1102,8 +1102,10 @@ bool HoymilesDtuComponent::tx_payload_(const uint8_t *payload, uint8_t len) {
   command_(0xB0, payload, nullptr, len);
   const uint8_t fifo = read_register_(NRF_REG_FIFO_STATUS);
   const uint8_t st = read_register_(NRF_REG_STATUS);
-  ESP_LOGD(TAG, "TX OpenDTU-mode: fifo=0x%02X status=0x%02X feat=0x%02X ch=%u",
-           fifo, st, read_register_(NRF_REG_FEATURE), read_register_(NRF_REG_RF_CH));
+ 
+  ESP_LOGD(TAG, "TX OpenDTU-mode: fifo=0x%02X status=0x%02X cfg=0x%02X feat=0x%02X ch=%u",
+           fifo, st, read_register_(NRF_REG_CONFIG), read_register_(NRF_REG_FEATURE), read_register_(NRF_REG_RF_CH));
+
   set_ce_(true);
   delayMicroseconds(20);
   return true;
