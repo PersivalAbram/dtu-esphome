@@ -187,7 +187,7 @@ void HoymilesDtuInverter::publish_status_() {
 
 void HoymilesDtuComponent::setup() {
   if (ce_pin_ == nullptr) {
-    ESP_LOGE(TAG, "CE pin is not configured");
+    ESP_LOGE(TAG, "CE pin is not ed");
     mark_failed();
     return;
   }
@@ -201,11 +201,11 @@ void HoymilesDtuComponent::setup() {
     irq_pin_base_->setup();
     ESP_LOGW(TAG, "IRQ pin is not an internal GPIO; using high-frequency polling fallback during exchanges");
   } else {
-    ESP_LOGW(TAG, "IRQ pin is not configured; using high-frequency polling fallback during exchanges");
+    ESP_LOGW(TAG, "IRQ pin is not ed; using high-frequency polling fallback during exchanges");
   }
 
   spi_setup();
-  if (!dtu_serial_configured_) {
+  if (!dtu_serial_ed_) {
     dtu_serial_ = hm_generate_dtu_serial();
   }
   radio_ok_ = setup_radio_();
@@ -315,7 +315,7 @@ void HoymilesDtuComponent::radio_set_power_limit(uint16_t percent, bool persiste
     return;
   }
   if (inverters_.empty()) {
-    publish_radio_error_("no inverter configured");
+    publish_radio_error_("no inverter ed");
     return;
   }
   power_limit_percent_ = percent;
@@ -359,24 +359,22 @@ bool HoymilesDtuComponent::setup_radio_() {
 void HoymilesDtuComponent::configure_radio_() {
   set_ce_(false);
   write_register_(NRF_REG_CONFIG, NRF_CONFIG_EN_CRC | NRF_CONFIG_CRCO | NRF_CONFIG_PWR_UP);
+  delay(5);
+  const uint8_t activate = 0x73;
+  command_(NRF_ACTIVATE, &activate, nullptr, 1);
+  write_register_(NRF_REG_FEATURE, 0x04);
+  write_register_(NRF_REG_DYNPD, 0x3F);
   write_register_(NRF_REG_EN_AA, 0x3F);
   write_register_(NRF_REG_EN_RXADDR, 0x03);
   write_register_(NRF_REG_SETUP_AW, 0x03);
   write_register_(NRF_REG_SETUP_RETR, 0x3F);
   write_register_(NRF_REG_RF_SETUP, 0x20 | (static_cast<uint8_t>(pa_level_) << 1));
-  write_register_(NRF_REG_DYNPD, 0x3F);
-  write_register_(NRF_REG_FEATURE, 0x04);
-  if ((read_register_(NRF_REG_FEATURE) & 0x04) == 0) {
-    const uint8_t activate = 0x73;
-    command_(NRF_ACTIVATE, &activate, nullptr, 1);
-    write_register_(NRF_REG_FEATURE, 0x04);
-    write_register_(NRF_REG_DYNPD, 0x3F);
-  }
   command_(NRF_FLUSH_RX);
   command_(NRF_FLUSH_TX);
   clear_status_(NRF_STATUS_RX_DR | NRF_STATUS_TX_DS | NRF_STATUS_MAX_RT);
   delay(5);
 }
+
 
 void HoymilesDtuComponent::begin_exchange_() { high_freq_.start(); }
 
@@ -1093,25 +1091,19 @@ bool HoymilesDtuComponent::tx_payload_(const uint8_t *payload, uint8_t len) {
     return false;
   }
   set_ce_(false);
-  delayMicroseconds(10);
   set_rx_mode_(false);
-  delayMicroseconds(20);
+  delayMicroseconds(130);
   command_(NRF_FLUSH_TX);
   clear_status_(NRF_STATUS_RX_DR | NRF_STATUS_TX_DS | NRF_STATUS_MAX_RT);
-  if ((read_register_(NRF_REG_FEATURE) & 0x04) == 0) {
-    const uint8_t activate = 0x73;
-    command_(NRF_ACTIVATE, &activate, nullptr, 1);
-    write_register_(NRF_REG_FEATURE, 0x04);
-    write_register_(NRF_REG_DYNPD, 0x3F);
-  }
   command_(NRF_W_TX_PAYLOAD, payload, nullptr, len);
-  delayMicroseconds(10);
-  ESP_LOGD(TAG, "TX loaded fifo=0x%02X status=0x%02X config=0x%02X", read_register_(NRF_REG_FIFO_STATUS),
-           read_register_(NRF_REG_STATUS), read_register_(NRF_REG_CONFIG));
+  ESP_LOGD(TAG, "TX loaded fifo=0x%02X status=0x%02X feat=0x%02X dynpd=0x%02X",
+           read_register_(NRF_REG_FIFO_STATUS), read_register_(NRF_REG_STATUS),
+           read_register_(NRF_REG_FEATURE), read_register_(NRF_REG_DYNPD));
   set_ce_(true);
-  delayMicroseconds(20);
+  delayMicroseconds(15);
   return true;
 }
+
 
 
 
