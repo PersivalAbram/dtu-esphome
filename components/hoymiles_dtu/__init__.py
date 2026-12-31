@@ -94,9 +94,11 @@ PA_LEVEL_OPTIONS = {
 
 
 def validate_serial(value):
-    # Hoymiles serials are packed BCD: the printed digits map directly to the
-    # radio-address bytes (exactly like Ahoy, which parses them as base-16).
-    return parse_serial_bcd(value)
+    s = cv.string(value).strip().lower()
+    if len(s) != 12 or any(c not in "0123456789abcdef" for c in s):
+        raise cv.Invalid("Serial must be a 12-character hex string (e.g. '28210001d0b9')")
+    return int(s, 16)
+
 
 
 INVERTER_SCHEMA = cv.Schema(
