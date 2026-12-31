@@ -205,7 +205,7 @@ void HoymilesDtuComponent::setup() {
   }
 
   spi_setup();
-  if (!dtu_serial_ed_) {
+  if (!dtu_serial_configured_) {
     dtu_serial_ = hm_generate_dtu_serial();
   }
   radio_ok_ = setup_radio_();
