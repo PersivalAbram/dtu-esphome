@@ -1116,6 +1116,7 @@ bool HoymilesDtuComponent::tx_payload_(const uint8_t *payload, uint8_t len) {
 
 
 
+
 bool HoymilesDtuComponent::rx_payload_(uint8_t *payload, uint8_t *len) {
   const uint8_t width = get_dynamic_payload_size_();
   if (width == 0 || width > 32) {
