@@ -1110,19 +1110,6 @@ bool HoymilesDtuComponent::tx_payload_(const uint8_t *payload, uint8_t len) {
 }
 
 
-
-  ESP_LOGD(TAG, "TX load: fifo=0x%02X status=0x%02X ch=%u",
-           fifo, read_register_(NRF_REG_STATUS), read_register_(NRF_REG_RF_CH));
-  set_ce_(true);
-  delayMicroseconds(15);
-  return true;
-}
-
-
-
-
-
-
 bool HoymilesDtuComponent::rx_payload_(uint8_t *payload, uint8_t *len) {
   const uint8_t width = get_dynamic_payload_size_();
   if (width == 0 || width > 32) {
