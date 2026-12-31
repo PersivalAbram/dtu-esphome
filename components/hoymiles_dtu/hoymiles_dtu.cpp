@@ -1158,7 +1158,7 @@ uint8_t HoymilesDtuComponent::command_(uint8_t command) { return command_(comman
 
 
 uint8_t HoymilesDtuComponent::command_(uint8_t command, const uint8_t *tx, uint8_t *rx, uint8_t len) {
-  WORD_ALIGNED_ATTR uint8_t buf[36];
+  static DMA_ATTR uint8_t buf[36];
   buf[0] = command;
   for (uint8_t i = 0; i < len; i++) {
     buf[i + 1] = (tx == nullptr) ? NRF_NOP : tx[i];
@@ -1173,6 +1173,7 @@ uint8_t HoymilesDtuComponent::command_(uint8_t command, const uint8_t *tx, uint8
   }
   return buf[0];
 }
+
 
 
 
