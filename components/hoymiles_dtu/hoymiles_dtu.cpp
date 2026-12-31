@@ -1097,7 +1097,7 @@ bool HoymilesDtuComponent::tx_payload_(const uint8_t *payload, uint8_t len) {
   clear_status_(NRF_STATUS_RX_DR | NRF_STATUS_TX_DS | NRF_STATUS_MAX_RT);
 
   // Versuch 1: Standard W_TX_PAYLOAD (0xA0)
-  command_(NRF_W_TX_PAYLOAD, payload, nullptr, len);
+  command_(0xA0, payload, nullptr, len);
   uint8_t fifo = read_register_(NRF_REG_FIFO_STATUS);
 
   // Versuch 2: Falls FIFO noch leer (0x01), W_TX_PAYLOAD_NOACK (0xB0) mit EN_DYN_ACK (0x05)
