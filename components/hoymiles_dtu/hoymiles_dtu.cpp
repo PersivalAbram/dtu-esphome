@@ -1095,14 +1095,16 @@ bool HoymilesDtuComponent::tx_payload_(const uint8_t *payload, uint8_t len) {
   delayMicroseconds(130);
   command_(NRF_FLUSH_TX);
   clear_status_(NRF_STATUS_RX_DR | NRF_STATUS_TX_DS | NRF_STATUS_MAX_RT);
-  command_(NRF_W_TX_PAYLOAD, payload, nullptr, len);
-  ESP_LOGD(TAG, "TX loaded fifo=0x%02X status=0x%02X feat=0x%02X dynpd=0x%02X",
-           read_register_(NRF_REG_FIFO_STATUS), read_register_(NRF_REG_STATUS),
-           read_register_(NRF_REG_FEATURE), read_register_(NRF_REG_DYNPD));
+  const uint8_t st_before = command_(NRF_W_TX_PAYLOAD, payload, nullptr, len);
+  const uint8_t fifo_after = read_register_(NRF_REG_FIFO_STATUS);
+  const uint8_t st_after = read_register_(NRF_REG_STATUS);
+  ESP_LOGD(TAG, "TX load: st_cmd=0x%02X st_after=0x%02X fifo=0x%02X ch=%u",
+           st_before, st_after, fifo_after, read_register_(NRF_REG_RF_CH));
   set_ce_(true);
   delayMicroseconds(15);
   return true;
 }
+
 
 
 
