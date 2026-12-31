@@ -1144,19 +1144,7 @@ void HoymilesDtuComponent::write_register_(uint8_t reg, const uint8_t *data, uin
 
 uint8_t HoymilesDtuComponent::command_(uint8_t command) { return command_(command, nullptr, nullptr, 0); }
 
-uint8_t HoymilesDtuComponent::x_command_(uint8_t command, const uint8_t *tx, uint8_t *rx, uint8_t len) {
-  enable();
-  const uint8_t status = transfer_byte(command);
-  for (uint8_t i = 0; i < len; i++) {
-    const uint8_t tx_byte = tx == nullptr ? NRF_NOP : tx[i];
-    const uint8_t rx_byte = transfer_byte(tx_byte);
-    if (rx != nullptr) {
-      rx[i] = rx_byte;
-    }
-  }
-  disable();
-  return status;
-}
+
 
 uint8_t HoymilesDtuComponent::command_(uint8_t command, const uint8_t *tx, uint8_t *rx, uint8_t len) {
   uint8_t buffer[33];
