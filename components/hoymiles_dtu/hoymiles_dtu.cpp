@@ -733,6 +733,9 @@ void HoymilesDtuComponent::begin_rx_window_(uint32_t now) {
 }
 
 void HoymilesDtuComponent::start_listening_(uint8_t channel) {
+  set_ce_(false);
+  write_register_(NRF_REG_DYNPD, 0x3F);
+  write_register_(NRF_REG_FEATURE, 0x04);
   command_(NRF_FLUSH_RX);
   clear_status_(NRF_STATUS_RX_DR | NRF_STATUS_TX_DS | NRF_STATUS_MAX_RT);
   set_channel_(channel);
@@ -743,6 +746,7 @@ void HoymilesDtuComponent::start_listening_(uint8_t channel) {
   set_ce_(true);
   delayMicroseconds(130);
 }
+
 
 void HoymilesDtuComponent::stop_listening_() {
   set_ce_(false);
