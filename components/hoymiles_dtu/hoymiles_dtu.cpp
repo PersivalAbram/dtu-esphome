@@ -509,34 +509,14 @@ void HoymilesDtuComponent::poll_tx_(uint32_t now) {
     return;
   }
   const uint8_t status = read_register_(NRF_REG_STATUS);
-  if ((status & NRF_STATUS_TX_DS) != 0) {
-    // ACK from the inverter: it received the request and will stream data frames. Listen now.
-    set_ce_(false);
-    tx_status_ = status;
-    tx_result_ = "TX_DS";
-    clear_status_(NRF_STATUS_TX_DS);
-    ESP_LOGD(TAG, "TX_DS ch=%u attempt=%u", HM_RF_CHANNELS[tx_channel_index_], tx_attempt_);
-    begin_rx_window_(now);
-    return;
-  }
-
-  const bool max_rt = (status & NRF_STATUS_MAX_RT) != 0;
-  const bool timed_out = now - request_started_ms_ > TX_TIMEOUT_MS;
-  if (max_rt || timed_out) {
-    // No ACK on this channel. Ahoy-style acquisition: immediately retransmit on the next channel
-    // rather than waiting a whole poll interval, so we sweep the inverter's listen window fast.
-    set_ce_(false);
-    tx_status_ = status;
-    tx_result_ = max_rt ? "MAX_RT" : "timeout";
-    clear_status_(NRF_STATUS_MAX_RT);
-    command_(NRF_FLUSH_TX);
-    if (++tx_attempt_ < MAX_TX_ATTEMPTS) {
-      transmit_request_(now);
-    } else {
-      finish_request_(false, "no ack", now);
-    }
-  }
+  set_ce_(false);
+  tx_status_ = status;
+  tx_result_ = "TX_DS";
+  clear_status_(NRF_STATUS_TX_DS | NRF_STATUS_MAX_RT);
+  ESP_LOGD(TAG, "TX sent ch=%u status=0x%02X -> start RX", HM_RF_CHANNELS[tx_channel_index_], status);
+  begin_rx_window_(now);
 }
+
 
 void HoymilesDtuComponent::poll_rx_(uint32_t now) {
   if (exchange_kind_ == ExchangeKind::SCAN) {
@@ -934,22 +914,12 @@ void HoymilesDtuComponent::transmit_scan_probe_(uint32_t now) {
 
 void HoymilesDtuComponent::poll_scan_tx_(uint32_t now) {
   const uint8_t status = read_register_(NRF_REG_STATUS);
-  const bool tx_ds = (status & NRF_STATUS_TX_DS) != 0;
-  const bool max_rt = (status & NRF_STATUS_MAX_RT) != 0;
-  // A TX_DS here means an inverter in range auto-ACKed the discovery request (report footnote 17).
-  // Whether or not one did, listen for a reply: the serial comes back as a separate packet, and ACK
-  // timing on a broadcast is not something to rely on.
-  if (tx_ds || max_rt || now - request_started_ms_ > TX_TIMEOUT_MS) {
-    set_ce_(false);
-    // A TX_DS on a broadcast probe means an inverter in range ACKed it (report footnote 17) and a
-    // serial reply should follow; MAX_RT/timeout means nobody answered on this channel. Logged so a
-    // bench run can tell "the inverter hears the broadcast" from "it ignores it".
-    ESP_LOGD(TAG, "Scan probe TX %s ch=%u", tx_ds ? "ACK(TX_DS)" : (max_rt ? "MAX_RT" : "timeout"),
-             HM_RF_CHANNELS[scan_probe_channel_index_]);
-    clear_status_(NRF_STATUS_TX_DS | NRF_STATUS_MAX_RT);
-    command_(NRF_FLUSH_TX);
-    begin_scan_rx_window_(now);
-  }
+  set_ce_(false);
+  ESP_LOGD(TAG, "Scan probe sent status=0x%02X ch=%u -> start RX",
+           status, HM_RF_CHANNELS[scan_probe_channel_index_]);
+  clear_status_(NRF_STATUS_TX_DS | NRF_STATUS_MAX_RT);
+  command_(NRF_FLUSH_TX);
+  begin_scan_rx_window_(now);
 }
 
 void HoymilesDtuComponent::begin_scan_rx_window_(uint32_t now) {
@@ -1105,14 +1075,14 @@ bool HoymilesDtuComponent::tx_payload_(const uint8_t *payload, uint8_t len) {
   command_(NRF_FLUSH_TX);
   clear_status_(NRF_STATUS_RX_DR | NRF_STATUS_TX_DS | NRF_STATUS_MAX_RT);
   command_(0xB0, padded, nullptr, 32);
-  const uint8_t fifo = read_register_(NRF_REG_FIFO_STATUS);
-  const uint8_t st = read_register_(NRF_REG_STATUS);
-  ESP_LOGD(TAG, "TX 32B-OpenDTU: fifo=0x%02X status=0x%02X ch=%u",
-           fifo, st, read_register_(NRF_REG_RF_CH));
   set_ce_(true);
-  delayMicroseconds(20);
+  delayMicroseconds(1600);
+  set_ce_(false);
+  ESP_LOGD(TAG, "TX 32B-done: fifo=0x%02X status=0x%02X ch=%u",
+           read_register_(NRF_REG_FIFO_STATUS), read_register_(NRF_REG_STATUS), read_register_(NRF_REG_RF_CH));
   return true;
 }
+
 
 
 
