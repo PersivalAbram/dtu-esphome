@@ -734,8 +734,10 @@ void HoymilesDtuComponent::begin_rx_window_(uint32_t now) {
 
 void HoymilesDtuComponent::start_listening_(uint8_t channel) {
   set_ce_(false);
+  write_register_(NRF_REG_EN_AA, 0x00);
+  write_register_(NRF_REG_EN_RXADDR, 0x03);
   write_register_(NRF_REG_DYNPD, 0x3F);
-  write_register_(NRF_REG_FEATURE, 0x04);
+  write_register_(NRF_REG_FEATURE, 0x05);
   command_(NRF_FLUSH_RX);
   clear_status_(NRF_STATUS_RX_DR | NRF_STATUS_TX_DS | NRF_STATUS_MAX_RT);
   set_channel_(channel);
@@ -746,6 +748,7 @@ void HoymilesDtuComponent::start_listening_(uint8_t channel) {
   set_ce_(true);
   delayMicroseconds(130);
 }
+
 
 
 void HoymilesDtuComponent::stop_listening_() {
@@ -1064,31 +1067,23 @@ bool HoymilesDtuComponent::tx_payload_(const uint8_t *payload, uint8_t len) {
   if (payload == nullptr || len == 0 || len > 32) {
     return false;
   }
-  uint8_t padded[32] = {0};
-  for (uint8_t i = 0; i < len; i++) {
-    padded[i] = payload[i];
-  }
   set_ce_(false);
   write_register_(NRF_REG_EN_AA, 0x00);
   write_register_(NRF_REG_SETUP_RETR, 0x00);
-  write_register_(NRF_REG_DYNPD, 0x00);
-  write_register_(NRF_REG_FEATURE, 0x01);
-  write_register_(0x11, 32);
+  write_register_(NRF_REG_DYNPD, 0x3F);
+  write_register_(NRF_REG_FEATURE, 0x05);
   write_register_(NRF_REG_CONFIG, 0x0E);
   delayMicroseconds(130);
   command_(NRF_FLUSH_TX);
   clear_status_(NRF_STATUS_RX_DR | NRF_STATUS_TX_DS | NRF_STATUS_MAX_RT);
-  command_(0xB0, padded, nullptr, 32);
+  command_(0xB0, payload, nullptr, len);
   set_ce_(true);
   delayMicroseconds(1600);
   set_ce_(false);
-  ESP_LOGD(TAG, "TX 32B-done: fifo=0x%02X status=0x%02X ch=%u",
-           read_register_(NRF_REG_FIFO_STATUS), read_register_(NRF_REG_STATUS), read_register_(NRF_REG_RF_CH));
+  ESP_LOGD(TAG, "TX %uB-done: fifo=0x%02X status=0x%02X ch=%u",
+           len, read_register_(NRF_REG_FIFO_STATUS), read_register_(NRF_REG_STATUS), read_register_(NRF_REG_RF_CH));
   return true;
 }
-
-
-
 
 
 bool HoymilesDtuComponent::rx_payload_(uint8_t *payload, uint8_t *len) {
