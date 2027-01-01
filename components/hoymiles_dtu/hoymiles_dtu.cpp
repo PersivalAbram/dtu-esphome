@@ -1018,12 +1018,20 @@ void HoymilesDtuComponent::report_discovered_(const HmDiscoveredInverter &invert
   }
   ESP_LOGI(TAG, "Scan found: %s", buffer);
   if (scan_result_text_sensor_ != nullptr) {
-    scan_result_text_sensor_->publish_state(buffer);
+    std::string summary;
+    for (uint8_t i = 0; i < scan_found_count_; i++) {
+      char item[24];
+      snprintf(item, sizeof(item), "%s%04X%08X", i == 0 ? "" : ", ",
+               static_cast<uint16_t>(inverter.pid != 0 ? inverter.pid : 0x2821), scan_seen_serials_[i]);
+      summary += item;
+    }
+    scan_result_text_sensor_->publish_state(summary);
   }
   if (scan_found_count_sensor_ != nullptr) {
     scan_found_count_sensor_->publish_state(static_cast<float>(scan_found_count_));
   }
 }
+
 
 void HoymilesDtuComponent::advance_scan_probe_(uint32_t now) {
   const bool has_search_id = (scan_commands_ & HM_SCAN_CMD_SEARCH_ID) != 0;
