@@ -513,9 +513,21 @@ void HoymilesDtuComponent::poll_tx_(uint32_t now) {
   tx_status_ = status;
   tx_result_ = "TX_DS";
   clear_status_(NRF_STATUS_TX_DS | NRF_STATUS_MAX_RT);
-  ESP_LOGD(TAG, "TX sent ch=%u status=0x%02X -> start RX", HM_RF_CHANNELS[tx_channel_index_], status);
+
+  // Sweep all 5 HM channels rapidly (12ms apart) to hit the inverter's active RX channel
+  // and wake window, just like the working discovery scan.
+  if (tx_attempt_ < 4) {
+    tx_attempt_++;
+    delay(12);
+    transmit_request_(now);
+    return;
+  }
+
+  ESP_LOGD(TAG, "TX 5-ch sweep done last_ch=%u -> start RX", HM_RF_CHANNELS[tx_channel_index_]);
   begin_rx_window_(now);
 }
+
+
 
 
 void HoymilesDtuComponent::poll_rx_(uint32_t now) {
