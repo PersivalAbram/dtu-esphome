@@ -1095,7 +1095,7 @@ bool HoymilesDtuComponent::tx_payload_(const uint8_t *payload, uint8_t len) {
   clear_status_(NRF_STATUS_RX_DR | NRF_STATUS_TX_DS | NRF_STATUS_MAX_RT);
   command_(0xB0, payload, nullptr, len);
   set_ce_(true);
-  delayMicroseconds(1600);
+  delayMicroseconds(3500);
   set_ce_(false);
   ESP_LOGD(TAG, "TX %uB-done: fifo=0x%02X status=0x%02X ch=%u",
            len, read_register_(NRF_REG_FIFO_STATUS), read_register_(NRF_REG_STATUS), read_register_(NRF_REG_RF_CH));
