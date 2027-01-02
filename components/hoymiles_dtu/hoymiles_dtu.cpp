@@ -279,7 +279,7 @@ void HoymilesDtuComponent::loop() {
       poll_tx_(now);
       break;
     case RequestState::RX_ACTIVE:
-      poll_rx_(now);
+      x_(now);
       break;
   }
 }
@@ -387,7 +387,7 @@ void HoymilesDtuComponent::begin_exchange_() { high_freq_.start(); }
 void HoymilesDtuComponent::end_exchange_() { high_freq_.stop(); }
 
 void HoymilesDtuComponent::consume_irq_() {
-  // The nRF IRQ only wakes the loop promptly; poll_tx_/poll_rx_ read STATUS directly, so there is no
+  // The nRF IRQ only wakes the loop promptly; poll_tx_/x_ read STATUS directly, so there is no
   // per-IRQ work to do here beyond clearing the ISR flag.
   irq_pending_ = false;
 }
@@ -547,9 +547,16 @@ void HoymilesDtuComponent::poll_rx_(uint32_t now) {
     return;
   }
 
-  // If no packet arrived within 55ms on this reply channel, immediately try the next TX channel
-  // instead of waiting out the full RX_TIMEOUT_MS on a silent channel.
-  if (rx_packet_count_ == 0 && tx_attempt_ < 4 && (now - rx_started_ms_ >= 55)) {
+  // Sweep all 5 RX channels every 15ms (just like poll_scan_rx_) because HERF-800 (PID 0x2821)
+  // replies on ch=3 or ch=23 rather than strictly (tx+3)%5.
+  if (now - last_channel_switch_ms_ >= 15) {
+    current_rx_channel_index_ = (current_rx_channel_index_ + 1) % 5;
+    set_channel_(HM_RF_CHANNELS[current_rx_channel_index_]);
+    last_channel_switch_ms_ = now;
+  }
+
+  // After 90ms (one full 5-channel RX sweep) with zero packets, try next TX channel.
+  if (rx_packet_count_ == 0 && tx_attempt_ < 4 && (now - rx_started_ms_ >= 90)) {
     tx_attempt_++;
     transmit_request_(now);
     return;
@@ -566,24 +573,9 @@ void HoymilesDtuComponent::poll_rx_(uint32_t now) {
     finish_request_(false, frame_count_ == 0 ? "no response" : "incomplete response", now);
     return;
   }
-
-  if (now - last_channel_switch_ms_ < RX_CHANNEL_DWELL_MS) {
-    return;
-  }
-
-  if (!rx_loop_channels_ && now - rx_started_ms_ > RX_INITIAL_PENDULUM_MS) {
-    rx_loop_channels_ = true;
-  }
-
-  if (rx_loop_channels_) {
-    current_rx_channel_index_ = (current_rx_channel_index_ + 4) % 5;
-  } else {
-    rx_pendular_ = !rx_pendular_;
-    current_rx_channel_index_ = (rx_channel_index_ + (rx_pendular_ ? 4 : 0)) % 5;
-  }
-  set_channel_(HM_RF_CHANNELS[current_rx_channel_index_]);
-  last_channel_switch_ms_ = now;
 }
+
+
 
 void HoymilesDtuComponent::finish_request_(bool success, const char *error, uint32_t now) {
   log_exchange_summary_(success, error, now);
