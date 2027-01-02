@@ -514,21 +514,9 @@ void HoymilesDtuComponent::poll_tx_(uint32_t now) {
   tx_result_ = "TX_DS";
   clear_status_(NRF_STATUS_TX_DS | NRF_STATUS_MAX_RT);
 
-  // Sweep all 5 HM channels rapidly (12ms apart) to hit the inverter's active RX channel
-  // and wake window, just like the working discovery scan.
-  if (tx_attempt_ < 4) {
-    tx_attempt_++;
-    delay(12);
-    transmit_request_(now);
-    return;
-  }
-
-  ESP_LOGD(TAG, "TX 5-ch sweep done last_ch=%u -> start RX", HM_RF_CHANNELS[tx_channel_index_]);
+  ESP_LOGD(TAG, "TX sent attempt=%u ch=%u -> start RX", tx_attempt_, HM_RF_CHANNELS[tx_channel_index_]);
   begin_rx_window_(now);
 }
-
-
-
 
 void HoymilesDtuComponent::poll_rx_(uint32_t now) {
   if (exchange_kind_ == ExchangeKind::SCAN) {
@@ -538,8 +526,6 @@ void HoymilesDtuComponent::poll_rx_(uint32_t now) {
   read_available_packets_();
 
   if (exchange_kind_ == ExchangeKind::DEV_CONTROL) {
-    // Single confirmation frame (0xD1): no re-request, no channel hopping — just wait out the
-    // window on the parked channel (begin_rx_window_ already put us on tx_channel+3).
     if (dev_ctrl_confirmed_) {
       finish_request_(true, "", now);
       return;
@@ -554,14 +540,20 @@ void HoymilesDtuComponent::poll_rx_(uint32_t now) {
     finish_request_(true, "", now);
     return;
   }
+
+  // If no packet arrived within 55ms on this reply channel, immediately try the next TX channel
+  // instead of waiting out the full RX_TIMEOUT_MS on a silent channel.
+  if (rx_packet_count_ == 0 && tx_attempt_ < 4 && (now - rx_started_ms_ >= 55)) {
+    tx_attempt_++;
+    transmit_request_(now);
+    return;
+  }
+
   if (now - rx_started_ms_ >= RX_TIMEOUT_MS) {
-    // Partial record: the inverter is answering but we missed fragment(s). Re-request the whole
-    // record (keeping fragments we already have — read_available_packets_ dedups by id) up to a
-    // small budget, instead of giving up. Mirrors Ahoy's missing-fragment retransmit.
     if (frame_count_ > 0 && frame_count_ < expected_frames_ && ++record_attempt_ <= MAX_RECORD_ATTEMPTS) {
       ESP_LOGD(TAG, "Incomplete record %u/%u - re-requesting (attempt %u)", frame_count_, expected_frames_,
                record_attempt_);
-      tx_attempt_ = 0;  // give the re-request a fresh acquisition burst
+      tx_attempt_ = 0;
       transmit_request_(now);
       return;
     }
