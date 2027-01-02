@@ -60,10 +60,9 @@ uint16_t hm_crc16(const uint8_t *data, size_t len) {
   return crc;
 }
 
+
 uint64_t hm_radio_id_from_serial(uint64_t serial) {
-  return (static_cast<uint64_t>(serial & 0xFF) << 32) | (static_cast<uint64_t>((serial >> 8) & 0xFF) << 24) |
-         (static_cast<uint64_t>((serial >> 16) & 0xFF) << 16) | (static_cast<uint64_t>((serial >> 24) & 0xFF) << 8) |
-         0x01ULL;
+  return ((serial & 0xFFFFFFFFULL) << 8) | 0x01ULL;
 }
 
 void hm_radio_id_to_address(uint64_t radio_id, uint8_t *address) {
