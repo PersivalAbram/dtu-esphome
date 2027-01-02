@@ -195,7 +195,7 @@ void HoymilesDtuComponent::setup() {
   ce_pin_->digital_write(false);
   if (irq_pin_ != nullptr) {
     irq_pin_->setup();
-    irq_pin_->attach_interrupt(&HoymilesDtuponent::irq_handler_, this, gpio::INTERRUPT_FALLING_EDGE);
+    irq_pin_->attach_interrupt(&HoymilesDtuComponent::irq_handler_, this, gpio::INTERRUPT_FALLING_EDGE);
     irq_attached_ = true;
   } else if (irq_pin_base_ != nullptr) {
     irq_pin_base_->setup();
