@@ -70,10 +70,10 @@ static constexpr uint8_t MAX_RECORD_ATTEMPTS = 4;
 // bursts overlap our listen window; and rate-limit reports so a continuous scan does not spam.
 static constexpr uint32_t MONITOR_CHANNEL_DWELL_MS = 20;
 static constexpr uint32_t SCAN_REPORT_THROTTLE_MS = 2000;
-// Active scanner tunables. Each probe transmits one discovery command on one channel, then listens
+// Active scanner tunables. Each probe transmits one discovery mand on one channel, then listens
 // SCAN_RX_WINDOW_MS for replies on the DTU address, sweeping the HM channels (the reply channel
 // offset for a broadcast discovery is not documented, so we sweep rather than park). Defaults chosen
-// so one full round of 5 channels x up-to-2 commands takes ~1s; a scan runs for its whole duration.
+// so one full round of 5 channels x up-to-2 mands takes ~1s; a scan runs for its whole duration.
 static constexpr uint32_t SCAN_RX_WINDOW_MS = 120;
 static constexpr uint32_t SCAN_RX_CHANNEL_DWELL_MS = 6;
 static constexpr uint32_t SCAN_DEFAULT_DURATION_MS = 20000;
@@ -185,7 +185,7 @@ void HoymilesDtuInverter::publish_status_() {
   }
 }
 
-void HoymilesDtuComponent::setup() {
+void HoymilesDtuponent::setup() {
   if (ce_pin_ == nullptr) {
     ESP_LOGE(TAG, "CE pin is not ed");
     mark_failed();
@@ -195,7 +195,7 @@ void HoymilesDtuComponent::setup() {
   ce_pin_->digital_write(false);
   if (irq_pin_ != nullptr) {
     irq_pin_->setup();
-    irq_pin_->attach_interrupt(&HoymilesDtuComponent::irq_handler_, this, gpio::INTERRUPT_FALLING_EDGE);
+    irq_pin_->attach_interrupt(&HoymilesDtuponent::irq_handler_, this, gpio::INTERRUPT_FALLING_EDGE);
     irq_attached_ = true;
   } else if (irq_pin_base_ != nullptr) {
     irq_pin_base_->setup();
@@ -220,7 +220,7 @@ void HoymilesDtuComponent::setup() {
 
   if (scan_on_boot_) {
     // Fire one bounded discovery scan a short delay after boot (let wifi/time and the first poll
-    // settle). set_timeout runs the callback exactly once, so this can never become a recurring
+    // settle). set_timeout runs the callback exactly once, so this can never bee a recurring
     // scan — the only ways to scan are this boot one-shot, the scan_inverters action, and a button.
     this->set_timeout("scan_on_boot", scan_on_boot_delay_ms_, [this]() {
       ESP_LOGI(TAG, "scan_on_boot: starting one-shot discovery scan");
@@ -1093,7 +1093,8 @@ bool HoymilesDtuComponent::tx_payload_(const uint8_t *payload, uint8_t len) {
   delayMicroseconds(130);
   command_(NRF_FLUSH_TX);
   clear_status_(NRF_STATUS_RX_DR | NRF_STATUS_TX_DS | NRF_STATUS_MAX_RT);
-  command_(0xB0, payload, nullptr, len);
+  //command_(0xB0, payload, nullptr, len);
+  command_(0xA0, payload, nullptr, len);
   set_ce_(true);
   delayMicroseconds(3500);
   set_ce_(false);
@@ -1148,11 +1149,7 @@ uint8_t HoymilesDtuComponent::command_(uint8_t command, const uint8_t *tx, uint8
     buf[i + 1] = (tx == nullptr) ? NRF_NOP : tx[i];
   }
   enable();
-  if (rx == nullptr && len > 0) {
-    this->write_array(buf, len + 1);
-  } else {
-    this->transfer_array(buf, len + 1);
-  }
+  this->transfer_array(buf, len + 1);
   disable();
   if (rx != nullptr) {
     for (uint8_t i = 0; i < len; i++) {
