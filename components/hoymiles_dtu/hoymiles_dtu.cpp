@@ -751,13 +751,19 @@ void HoymilesDtuComponent::start_listening_(uint8_t channel) {
   command_(NRF_FLUSH_RX);
   clear_status_(NRF_STATUS_RX_DR | NRF_STATUS_TX_DS | NRF_STATUS_MAX_RT);
   set_channel_(channel);
-  uint8_t dtu_address[5];
-  hm_radio_id_to_address(hm_radio_id_from_serial(dtu_serial_), dtu_address);
+  uint8_t dtu_address[5] = {
+      0x01,
+      static_cast<uint8_t>((dtu_serial_ >> 24) & 0xFF),
+      static_cast<uint8_t>((dtu_serial_ >> 16) & 0xFF),
+      static_cast<uint8_t>((dtu_serial_ >> 8) & 0xFF),
+      static_cast<uint8_t>(dtu_serial_ & 0xFF),
+  };
   write_register_(NRF_REG_RX_ADDR_P1, dtu_address, sizeof(dtu_address));
   set_rx_mode_(true);
   set_ce_(true);
   delayMicroseconds(130);
 }
+
 
 
 
