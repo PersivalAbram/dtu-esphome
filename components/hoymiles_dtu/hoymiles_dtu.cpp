@@ -279,7 +279,7 @@ void HoymilesDtuComponent::loop() {
       poll_tx_(now);
       break;
     case RequestState::RX_ACTIVE:
-      x_(now);
+      poll_rx_(now);
       break;
   }
 }
