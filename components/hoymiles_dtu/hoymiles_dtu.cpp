@@ -229,17 +229,23 @@ void HoymilesDtuComponent::setup() {
 }
 
 void HoymilesDtuComponent::update() {
-  if (!radio_ok_ || request_state_ != RequestState::IDLE) {
+  if (!radio_ok_ || request_state_ != RequestState::IDLE || inverters_.empty()) {
     return;
   }
   const uint32_t now = millis();
-  for (auto *inverter : inverters_) {
+  static size_t next_idx = 0;
+  const size_t count = inverters_.size();
+  for (size_t offset = 0; offset < count; offset++) {
+    const size_t idx = (next_idx + offset) % count;
+    auto *inverter = inverters_[idx];
     if (inverter->due(now, this->get_update_interval())) {
+      next_idx = (idx + 1) % count;
       start_request_(inverter, now);
       break;
     }
   }
 }
+
 
 void HoymilesDtuComponent::loop() {
   if (!radio_ok_) {
