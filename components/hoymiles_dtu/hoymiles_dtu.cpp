@@ -185,7 +185,7 @@ void HoymilesDtuInverter::publish_status_() {
   }
 }
 
-void HoymilesDtuponent::setup() {
+void HoymilesDtuComponent::setup() {
   if (ce_pin_ == nullptr) {
     ESP_LOGE(TAG, "CE pin is not ed");
     mark_failed();
