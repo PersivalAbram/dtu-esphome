@@ -126,7 +126,8 @@ uint8_t hm_build_power_limit_request(uint64_t inverter_radio_id, uint32_t dtu_se
   memset(buffer, 0, 19);
   buffer[0] = HM_TX_REQ_DEVCONTROL;
   // Same id byte order as the realtime request (see hm_build_realtime_request).
-  write_hm_u32_le(&buffer[1], static_cast<uint32_t>(inverter_radio_id >> 8));
+  //write_hm_u32_le(&buffer[1], static_cast<uint32_t>(inverter_radio_id >> 8));
+  write_hm_u32_be(&buffer[1], static_cast<uint32_t>(inverter_radio_id >> 8));
   write_hm_u32_be(&buffer[5], dtu_serial);
   buffer[9] = HM_SINGLE_FRAME;
   buffer[10] = HM_DEV_CTRL_ACTIVE_POWER;
