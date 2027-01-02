@@ -100,7 +100,8 @@ uint8_t hm_build_realtime_request(uint64_t inverter_radio_id, uint32_t dtu_seria
   // `0x01 + idbytes`, so [1..4] = inverter_address[1..4] = LSB-first of (radio_id>>8), and
   // [5..8] = dtu_address[1..4] = big-endian dtu_serial. (Ahoy's CP_U32_* macros are misnamed; this
   // reproduces their actual output, verified against a live capture: inverter id `82 80 69 89`.)
-  write_hm_u32_le(&buffer[1], static_cast<uint32_t>(inverter_radio_id >> 8));
+  //write_hm_u32_le(&buffer[1], static_cast<uint32_t>(inverter_radio_id >> 8));
+  write_hm_u32_be(&buffer[1], static_cast<uint32_t>(inverter_radio_id >> 8));
   write_hm_u32_be(&buffer[5], dtu_serial);
   buffer[9] = HM_ALL_FRAMES;
   buffer[10] = HM_REAL_TIME_RUN_DATA_DEBUG;
